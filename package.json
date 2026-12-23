@@ -1,0 +1,20 @@
+{
+  "name": "distributed_rate_limiter",
+  "version": "1.0.0",
+  "description": "distributed API rate limiting library",
+  "main": "./src/index.js",
+  "exports": {
+    "." : "./src/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "keywords": [],
+  "author": "Aman Chaus",
+  "license": "ISC",
+  "type": "module"
+}
