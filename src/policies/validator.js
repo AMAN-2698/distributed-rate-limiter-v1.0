@@ -25,10 +25,17 @@ const allowedField = [
     "enabled"
 ]
 
-export const policyValidator = function(policy) {
-    const problem = {
-        errors:[]
-    }
+const addError = (errors, path, code, message) => {
+    errors.push({
+        path,
+        code, 
+        message
+    })
+}
+
+export const policyValidator = function(policy, policyName) {
+    const errors = []
+    const path = `policies.${policyName}`
 
     let windowMs = null
 
@@ -36,19 +43,42 @@ export const policyValidator = function(policy) {
         typeof policy !== 'object' || 
         Array.isArray(policy)) 
     {
-        problem.errors.push("Policy is Invalid.")
-        return problem
+        addError(
+            errors, 
+            `${path}`,
+            'INVALID_POLICY',
+            "Policy must be a non-null object."
+        )
+        return {
+            data: null,
+            errors
+        }
     } 
 
     const policyKeys = Object.keys(policy)
     
     if(policyKeys.length === 0) {
-        problem.errors.push("Policy cannot be empty.")
+        addError(
+            errors, 
+            `${path}`,
+            'EMPTY_POLICY',
+            "Policy cannot be empty."
+        )
+        return {
+            data: null,
+            errors
+        }
     }
         
     for(const field of policyKeys) {
-        if(!allowedField.includes(field))
-            problem.errors.push(`${field} is not valid field.`)
+        if(!allowedField.includes(field)) {
+            addError(
+                errors, 
+                `${path}.${field}`,
+                'UNKNOWN_PROPERTY',
+                `${field} is an unknown field.`
+            )
+        }
     }
 
     let {
@@ -62,56 +92,117 @@ export const policyValidator = function(policy) {
     } = policy
 
     if(algorithm === undefined) 
-        problem.errors.push("Algorithm is required.")
+        addError(
+            errors, 
+            `${path}.algorithm`,
+            'REQUIRED_FIELD',
+            `Algorithm is required.`
+        )
     else if(typeof algorithm !== 'string' || !validAlgorithm.includes(algorithm)) 
-        problem.errors.push(`Algorithm must be a valid algorithm string.`)
+        addError(
+            errors, 
+            `${path}.algorithm`,
+            'INVALID_ALGORITHM',
+            `Algorithm must be a valid algorithm string.`
+        )
     
     if(key === undefined) 
-        problem.errors.push("Key is required.")
+        addError(
+            errors, 
+            `${path}.key`,
+            'REQUIRED_FIELD',
+            "Key is required."
+        )
     else if(typeof key !== 'string' || !validKey.includes(key)) 
-        problem.errors.push(`Key must be a valid key string.`)
+        addError(
+            errors, 
+            `${path}.key`,
+            'INVALID_KEY',
+            `Key must be a valid key string.`
+        )
 
     
     if(limit === undefined) {
-         problem.errors.push("Limit is required.")
+        addError(
+            errors, 
+            `${path}.limit`,
+            'REQUIRED_FIELD',
+            "Limit is required."
+        )
     } else if(typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit <= 0)  {
-        problem.errors.push(`limit should be safe positive integer.`)
+        addError(
+            errors, 
+            `${path}.limit`,
+            'INVALID_LIMIT',
+            `Limit must be a positive safe integer.`
+        )
     }
 
     if(window === undefined) 
-            problem.errors.push("Window is required.")
+        addError(
+            errors, 
+            `${path}.window`,
+            'REQUIRED_FIELD',
+            "Window is required."
+        )
     else {
         try {
             windowMs = parseDuration(window)
         } catch(err) {
-            problem.errors.push(err.message)
-    }
+            addError(
+                errors, 
+                `${path}.window`,
+                'INVALID_WINDOW',
+                err.message
+            )
+        }
     }
 
     failureMode = failureMode === undefined ? "closed" : failureMode
     if( typeof failureMode !== 'string' || 
         !["open", "closed"].includes(failureMode)
     ) {
-        problem.errors.push(`${failureMode} failureMode is invalid.`)
+        addError(
+            errors, 
+            `${path}.failureMode`,
+            'INVALID_FAILURE_MODE',
+            `Failure mode must be either 'open' or 'closed'.`
+        )
     }
 
     enabled = enabled === undefined ? true : enabled
     if(typeof enabled !== 'boolean')
-        problem.errors.push("enabled is invalid.")
+        addError(
+            errors, 
+            `${path}.enabled`,
+            'INVALID_ENABLED',
+            `Enabled must be a boolean.`
+        )
 
     description = description === undefined ? "" : description
     if(typeof description !== 'string')
-        problem.errors.push("description is invalid.")
+        addError(
+            errors, 
+            `${path}.description`,
+            'INVALID_DESCRIPTION',
+            `Description must be a string.`
+        )
 
-    if(problem.errors.length === 0) return {
-        algorithm,
-        key,
-        limit,
-        windowMs,
-        description,
-        failureMode,
-        enabled
+    if(errors.length === 0) return {
+        data : {
+            algorithm,
+            key,
+            limit,
+            windowMs,
+            description,
+            failureMode,
+            enabled
+        },
+        errors
     }
 
-    return problem
+    return {
+        data: null,
+        errors
+    }
 }
