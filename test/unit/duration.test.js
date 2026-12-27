@@ -3,7 +3,7 @@ import assert  from "node:assert/strict"
 
 import { parseDuration } from "../../src/policies/duration.js"
 
-//valid credentials
+//valid duration
 test("should convert milliseconds to milliseconds", () => {
     assert.equal(parseDuration("12ms"), 12)
 })
@@ -29,7 +29,7 @@ test("should convert compound duration", () => {
 });
 
 
-//Invalid credentials
+//Invalid duration
 test("should reject zeroes", () => {
     assert.throws(() => parseDuration("0s"))
 })
